@@ -2,17 +2,21 @@ package main
 
 import (
 	"bufio"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"sort"
 	"strings"
 )
 
+const dataFile = "books.json"
+
 // Book 表示一本图书。
 type Book struct {
-	ID       string
-	Title    string
-	Borrowed bool
+	ID       string `json:"id"`
+	Title    string `json:"title"`
+	Borrowed bool   `json:"borrowed"`
 }
 
 // Library 保存图书。
@@ -20,8 +24,9 @@ type Library struct {
 	books []Book
 }
 
-// NewLibrary 创建书库，并复制传入的图书切片。
+// NewLibrary 创建书库。
 func NewLibrary(books []Book) *Library {
+	// 复制切片，避免调用方之后修改原切片影响书库。
 	bookCopy := make([]Book, len(books))
 	copy(bookCopy, books)
 
@@ -29,7 +34,7 @@ func NewLibrary(books []Book) *Library {
 }
 
 // Add 添加图书。编号和书名不能为空，编号不能重复。
-// 新书默认是未借出状态。
+// 新添加的图书默认未借出。
 func (l *Library) Add(book Book) error {
 	book.ID = strings.TrimSpace(book.ID)
 	book.Title = strings.TrimSpace(book.Title)
@@ -49,7 +54,7 @@ func (l *Library) Add(book Book) error {
 	return nil
 }
 
-// List 返回按编号排序的图书副本。
+// List 返回按编号排序的图书列表副本。
 func (l *Library) List() []Book {
 	books := make([]Book, len(l.books))
 	copy(books, l.books)
@@ -142,6 +147,38 @@ func (l *Library) findIndex(id string) int {
 	return -1
 }
 
+// loadBooks 从 JSON 文件读取图书。
+func loadBooks(path string) ([]Book, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("读取图书文件：%w", err)
+	}
+
+	var books []Book
+	if err := json.Unmarshal(data, &books); err != nil {
+		return nil, fmt.Errorf("解析图书 JSON：%w", err)
+	}
+
+	return books, nil
+}
+
+// saveBooks 将图书保存为格式化的 JSON 文件。
+func saveBooks(path string, books []Book) error {
+	data, err := json.MarshalIndent(books, "", "  ")
+	if err != nil {
+		return fmt.Errorf("转换图书数据为 JSON：%w", err)
+	}
+
+	// 追加换行，让 JSON 文件更方便查看。
+	data = append(data, '\n')
+
+	if err := os.WriteFile(path, data, 0644); err != nil {
+		return fmt.Errorf("写入图书文件：%w", err)
+	}
+
+	return nil
+}
+
 // printBooks 打印图书列表。
 func printBooks(books []Book) {
 	if len(books) == 0 {
@@ -160,6 +197,7 @@ func printBooks(books []Book) {
 }
 
 // readInput 显示提示并读取一行输入。
+// 返回 false 表示输入结束，例如用户按下 Ctrl+D。
 func readInput(scanner *bufio.Scanner, prompt string) (string, bool) {
 	fmt.Print(prompt)
 
@@ -170,13 +208,41 @@ func readInput(scanner *bufio.Scanner, prompt string) (string, bool) {
 	return strings.TrimSpace(scanner.Text()), true
 }
 
-func main() {
-	library := NewLibrary([]Book{
-		{ID: "B001", Title: "Go语言入门"},
-		{ID: "B002", Title: "计算机网络", Borrowed: true},
-		{ID: "B003", Title: "操作系统"},
-	})
+// saveAfterChange 在数据变更后保存书库。
+// 如果保存失败，返回错误，避免程序继续执行更多操作。
+func saveAfterChange(library *Library) error {
+	if err := saveBooks(dataFile, library.List()); err != nil {
+		return fmt.Errorf("操作已在内存中完成，但保存失败：%w", err)
+	}
 
+	fmt.Println("已保存到", dataFile)
+	return nil
+}
+
+func run() error {
+	books, err := loadBooks(dataFile)
+
+	if err != nil {
+		if !errors.Is(err, os.ErrNotExist) {
+			// 文件存在但无法读取或 JSON 损坏时，报告错误，不覆盖文件。
+			return err
+		}
+
+		// 第一次运行时使用初始数据。
+		books = []Book{
+			{ID: "B001", Title: "Go语言入门"},
+			{ID: "B002", Title: "计算机网络", Borrowed: true},
+			{ID: "B003", Title: "操作系统"},
+		}
+
+		// 首次运行也保存初始数据，之后启动便可以从文件读取。
+		if err := saveBooks(dataFile, books); err != nil {
+			return err
+		}
+		fmt.Println("已创建初始图书数据：", dataFile)
+	}
+
+	library := NewLibrary(books)
 	scanner := bufio.NewScanner(os.Stdin)
 
 	for {
@@ -192,8 +258,11 @@ func main() {
 
 		choice, ok := readInput(scanner, "请选择：")
 		if !ok {
+			if err := scanner.Err(); err != nil {
+				return fmt.Errorf("读取终端输入：%w", err)
+			}
 			fmt.Println("\n输入结束，程序退出。")
-			return
+			return nil
 		}
 
 		switch choice {
@@ -207,7 +276,7 @@ func main() {
 			id, ok := readInput(scanner, "请输入图书编号：")
 			if !ok {
 				fmt.Println("\n输入结束，程序退出。")
-				return
+				return nil
 			}
 
 			book, found := library.Find(id)
@@ -215,77 +284,91 @@ func main() {
 				fmt.Println("没有找到这本书")
 				continue
 			}
-
 			printBooks([]Book{book})
 
 		case "4":
 			id, ok := readInput(scanner, "请输入图书编号：")
 			if !ok {
 				fmt.Println("\n输入结束，程序退出。")
-				return
+				return nil
 			}
 
 			title, ok := readInput(scanner, "请输入书名：")
 			if !ok {
 				fmt.Println("\n输入结束，程序退出。")
-				return
+				return nil
 			}
 
-			err := library.Add(Book{
-				ID:    id,
-				Title: title,
-			})
-			if err != nil {
+			if err := library.Add(Book{ID: id, Title: title}); err != nil {
 				fmt.Println("添加失败：", err)
-			} else {
-				fmt.Println("添加成功")
+				continue
+			}
+			fmt.Println("添加成功")
+			if err := saveAfterChange(library); err != nil {
+				return err
 			}
 
 		case "5":
 			id, ok := readInput(scanner, "请输入要借出的图书编号：")
 			if !ok {
 				fmt.Println("\n输入结束，程序退出。")
-				return
+				return nil
 			}
 
 			if err := library.Borrow(id); err != nil {
 				fmt.Println("借出失败：", err)
-			} else {
-				fmt.Println("借出成功")
+				continue
+			}
+			fmt.Println("借出成功")
+			if err := saveAfterChange(library); err != nil {
+				return err
 			}
 
 		case "6":
 			id, ok := readInput(scanner, "请输入要归还的图书编号：")
 			if !ok {
 				fmt.Println("\n输入结束，程序退出。")
-				return
+				return nil
 			}
 
 			if err := library.Return(id); err != nil {
 				fmt.Println("归还失败：", err)
-			} else {
-				fmt.Println("归还成功")
+				continue
+			}
+			fmt.Println("归还成功")
+			if err := saveAfterChange(library); err != nil {
+				return err
 			}
 
 		case "7":
 			id, ok := readInput(scanner, "请输入要删除的图书编号：")
 			if !ok {
 				fmt.Println("\n输入结束，程序退出。")
-				return
+				return nil
 			}
 
 			if err := library.Delete(id); err != nil {
 				fmt.Println("删除失败：", err)
-			} else {
-				fmt.Println("删除成功")
+				continue
+			}
+			fmt.Println("删除成功")
+			if err := saveAfterChange(library); err != nil {
+				return err
 			}
 
 		case "0":
 			fmt.Println("再见！")
-			return
+			return nil
 
 		default:
 			fmt.Println("无效选项，请输入 0～7。")
 		}
+	}
+}
+
+func main() {
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, "程序错误：", err)
+		os.Exit(1)
 	}
 }
