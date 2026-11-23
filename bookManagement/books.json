@@ -1,0 +1,17 @@
+[
+  {
+    "id": "B001",
+    "title": "Go语言入门",
+    "borrowed": false
+  },
+  {
+    "id": "B002",
+    "title": "计算机网络",
+    "borrowed": true
+  },
+  {
+    "id": "B003",
+    "title": "操作系统",
+    "borrowed": false
+  }
+]
