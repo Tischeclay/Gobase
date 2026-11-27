@@ -55,3 +55,21 @@ func TestLibraryBorrowRejectsAlreadyBorrowedBook(t *testing.T) {
 		t.Fatal("重复借出后，图书应保持已借出状态")
 	}
 }
+
+func TestLibraryReturn(t *testing.T) {
+	library := NewLibrary([]Book{
+		{ID: "B001", Title: "Go语言入门", Borrowed: true},
+	})
+
+	if err := library.Return("B001"); err != nil {
+		t.Fatalf("归还图书失败：%v", err)
+	}
+
+	book, found := library.Find("B001")
+	if !found {
+		t.Fatal("归还后图书应该仍然存在")
+	}
+	if book.Borrowed {
+		t.Fatal("归还后 Borrowed 应该为 false")
+	}
+}
