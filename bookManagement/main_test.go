@@ -73,3 +73,25 @@ func TestLibraryReturn(t *testing.T) {
 		t.Fatal("归还后 Borrowed 应该为 false")
 	}
 }
+func TestLibraryDelete(t *testing.T) {
+	library := NewLibrary([]Book{
+		{ID: "B001", Title: "Go语言入门"},
+		{ID: "B002", Title: "计算机网络", Borrowed: true},
+	})
+
+	// 未借出的图书应能删除。
+	if err := library.Delete("B001"); err != nil {
+		t.Fatalf("删除未借出的图书失败：%v", err)
+	}
+	if _, found := library.Find("B001"); found {
+		t.Fatal("删除后不应该还能找到 B001")
+	}
+
+	// 已借出的图书不能删除。
+	if err := library.Delete("B002"); err == nil {
+		t.Fatal("删除已借出的图书应该返回错误")
+	}
+	if _, found := library.Find("B002"); !found {
+		t.Fatal("删除失败后，B002 应该仍然存在")
+	}
+}
