@@ -95,3 +95,25 @@ func TestLibraryDelete(t *testing.T) {
 		t.Fatal("删除失败后，B002 应该仍然存在")
 	}
 }
+
+func TestLibrary_Add(t *testing.T) {
+	library := NewLibrary(nil)
+
+	if err := library.Add(Book{ID: "B001", Title: "Go语言入门"}); err != nil {
+		t.Fatalf("添加有效图书失败：%v", err)
+	}
+
+	if _, found := library.Find("B0001"); !found {
+		t.Fatal("添加成功后应该能找到B001")
+	}
+
+	// 拒绝空编号
+	if err := library.Add(Book{Title: "没有编号的书"}); err == nil {
+		t.Fatal("空编号应该添加失败")
+	}
+
+	// 拒绝空书名
+	if err := library.Add(Book{Title: "没有编号的书"}); err == nil {
+		t.Fatal("空书名应添加失败")
+	}
+}
