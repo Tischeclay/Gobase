@@ -103,7 +103,7 @@ func TestLibrary_Add(t *testing.T) {
 		t.Fatalf("添加有效图书失败：%v", err)
 	}
 
-	if _, found := library.Find("B0001"); !found {
+	if _, found := library.Find("B001"); !found {
 		t.Fatal("添加成功后应该能找到B001")
 	}
 
