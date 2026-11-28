@@ -117,3 +117,22 @@ func TestLibrary_Add(t *testing.T) {
 		t.Fatal("空书名应添加失败")
 	}
 }
+
+func TestLibraryListAndAvaliable(t *testing.T) {
+	library := NewLibrary([]Book{
+		{ID: "B002", Title: "网络", Borrowed: true},
+		{ID: "B001", Title: "Go"},
+	})
+
+	all := library.List()
+	if len(all) != 2 {
+		t.Fatalf("全部图书数量 = %d， 想要2", len(all))
+	}
+	if all[0].ID != "B001" {
+		t.Fatalf("List 应该按编号排序，第一本是 %s", all[0].ID)
+	}
+	available := library.Available()
+	if len(available) != 1 || available[0].ID != "B001" {
+		t.Fatalf("可借图书结果不符合预期：%v", available)
+	}
+}
