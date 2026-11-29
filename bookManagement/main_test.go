@@ -1,6 +1,10 @@
 package main
 
-import "testing"
+import (
+	"path/filepath"
+	"reflect"
+	"testing"
+)
 
 func TestLibraryAddRejectsDuplicateID(t *testing.T) {
 	library := NewLibrary([]Book{
@@ -104,17 +108,15 @@ func TestLibrary_Add(t *testing.T) {
 	}
 
 	if _, found := library.Find("B001"); !found {
-		t.Fatal("添加成功后应该能找到B001")
+		t.Fatal("添加成功后应该能找到 B001")
 	}
 
-	// 拒绝空编号
 	if err := library.Add(Book{Title: "没有编号的书"}); err == nil {
 		t.Fatal("空编号应该添加失败")
 	}
 
-	// 拒绝空书名
-	if err := library.Add(Book{Title: "没有编号的书"}); err == nil {
-		t.Fatal("空书名应添加失败")
+	if err := library.Add(Book{ID: "B002", Title: ""}); err == nil {
+		t.Fatal("空书名应该添加失败")
 	}
 }
 
@@ -134,5 +136,30 @@ func TestLibraryListAndAvaliable(t *testing.T) {
 	available := library.Available()
 	if len(available) != 1 || available[0].ID != "B001" {
 		t.Fatalf("可借图书结果不符合预期：%v", available)
+	}
+}
+
+func TestSaveAndLoadBooks(t *testing.T) {
+	// t.TempDir()会创建临时目录，当测试结束Go会自动清理
+	path := filepath.Join(t.TempDir(), "books.json")
+
+	want := []Book{
+		{ID: "B001", Title: "Go语言入门"},
+		{ID: "B002", Title: "计算机网络", Borrowed: true},
+	}
+	// 保存到真实文件
+	if err := saveBooks(path, want); err != nil {
+		t.Fatalf("保存图书失败: %v", err)
+	}
+
+	// 再从文件读取
+	got, err := loadBooks(path)
+	if err != nil {
+		t.Fatalf("读取图书失败: %v", err)
+	}
+
+	// 比较读回来的数据和原数据
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("读回的数据不一致: 得到%v, 预期%#v", got, want)
 	}
 }
