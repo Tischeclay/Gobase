@@ -15,7 +15,6 @@ func main() {
 		os.Exit(1)
 	}
 
-	file, err := os.Open(os.Args[1])
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "打开文件失败：", err)
 		os.Exit(1)
