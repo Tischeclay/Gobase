@@ -187,8 +187,13 @@ func run() error {
 }
 
 func main() {
-	if err := run(); err != nil {
-		fmt.Fprintln(os.Stderr, "程序错误：", err)
+	library := NewLibrary([]Book{
+		{ID: "B001", Title: "Go语言入门"},
+		{ID: "B002", Title: "计算机网络", Borrowed: true},
+	})
+
+	if err := runHTTP(library); err != nil {
+		fmt.Fprintln(os.Stderr, "HTTP error:", err)
 		os.Exit(1)
 	}
 }
