@@ -1,38 +1,63 @@
+//package main
+//
+//import (
+//	"encoding/json"
+//	"log"
+//	"net/http"
+//)
+//
+//func runHTTP(library *Library) error {
+//	mux := http.NewServeMux()
+//
+//	// 查看全部图书，例如 GET /books。
+//	mux.HandleFunc("GET /books", func(w http.ResponseWriter, r *http.Request) {
+//		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+//		if err := json.NewEncoder(w).Encode(library.List()); err != nil {
+//			log.Printf("写入图书列表失败：%v", err)
+//		}
+//	})
+//
+//	// 查看单本图书，例如 GET /books/B001。
+//	mux.HandleFunc("GET /books/{id}", func(w http.ResponseWriter, r *http.Request) {
+//		id := r.PathValue("id")
+//
+//		book, found := library.Find(id)
+//		if !found {
+//			http.Error(w, "没有找到这本书", http.StatusNotFound)
+//			return
+//		}
+//
+//		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+//		if err := json.NewEncoder(w).Encode(book); err != nil {
+//			log.Printf("写入图书 %q 失败：%v", id, err)
+//		}
+//	})
+//
+//	log.Println("服务已启动，监听 127.0.0.1:8889")
+//	return http.ListenAndServe("127.0.0.1:8889", mux)
+//}
+
 package main
 
 import (
-	"encoding/json"
-	"log"
+	"github.com/gin-gonic/gin"
 	"net/http"
 )
 
 func runHTTP(library *Library) error {
-	mux := http.NewServeMux()
+	router := gin.Default()
 
-	// 查看全部图书，例如 GET /books。
-	mux.HandleFunc("GET /books", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		if err := json.NewEncoder(w).Encode(library.List()); err != nil {
-			log.Printf("写入图书列表失败：%v", err)
-		}
+	router.GET("/books", func(c *gin.Context) {
+		c.JSON(http.StatusOK, library.List())
 	})
-
-	// 查看单本图书，例如 GET /books/B001。
-	mux.HandleFunc("GET /books/{id}", func(w http.ResponseWriter, r *http.Request) {
-		id := r.PathValue("id")
-
+	router.GET("/books/:id", func(c *gin.Context) {
+		id := c.Param("id")
 		book, found := library.Find(id)
 		if !found {
-			http.Error(w, "没有找到这本书", http.StatusNotFound)
+			c.String(http.StatusNotFound, "没有找到这本书\n")
 			return
 		}
-
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		if err := json.NewEncoder(w).Encode(book); err != nil {
-			log.Printf("写入图书 %q 失败：%v", id, err)
-		}
+		c.JSON(http.StatusOK, book)
 	})
-
-	log.Println("服务已启动，监听 127.0.0.1:8889")
-	return http.ListenAndServe("127.0.0.1:8889", mux)
+	return router.Run(":8889")
 }
