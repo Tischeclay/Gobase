@@ -50,6 +50,7 @@ func runHTTP(library *Library) error {
 	router.GET("/books", func(c *gin.Context) {
 		c.JSON(http.StatusOK, library.List())
 	})
+
 	router.GET("/books/:id", func(c *gin.Context) {
 		id := c.Param("id")
 		book, found := library.Find(id)
@@ -57,6 +58,13 @@ func runHTTP(library *Library) error {
 			c.String(http.StatusNotFound, "没有找到这本书\n")
 			return
 		}
+		c.JSON(http.StatusOK, book)
+	})
+
+	router.GET("/available-books", func(c *gin.Context) {
+		// 1. 调用 Library 的哪个方法拿到可借图书？
+		book := library.Available()
+		// 2. 怎么把结果作为 JSON 返回？成功时用哪个状态码？
 		c.JSON(http.StatusOK, book)
 	})
 	return router.Run(":8889")
