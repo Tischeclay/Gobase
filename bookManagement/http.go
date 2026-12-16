@@ -63,9 +63,9 @@ func runHTTP(library *Library) error {
 
 	router.GET("/available-books", func(c *gin.Context) {
 		// 1. 调用 Library 的哪个方法拿到可借图书？
-		book := library.Available()
+		books := library.Available()
 		// 2. 怎么把结果作为 JSON 返回？成功时用哪个状态码？
-		c.JSON(http.StatusOK, book)
+		c.JSON(http.StatusOK, books)
 	})
 	return router.Run(":8889")
 }
