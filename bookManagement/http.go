@@ -74,12 +74,19 @@ func runHTTP(library *Library) error {
 		books := library.List()
 
 		// 1. 如果 q 为空，直接返回全部图书，然后结束处理。
-		if q == nil {
+		if q == "" {
 			c.JSON(http.StatusOK, books)
+			return
 		}
 		// 2. 遍历 books，把书名包含 q 的图书加入结果切片。
-
+		matches := []Book{}
+		for _, book := range books {
+			if strings.Contains(book.Title, q) {
+				matches = append(matches, book)
+			}
+		}
 		// 3. 用 c.JSON 返回 200 和结果切片。
+		c.JSON(http.StatusOK, matches)
 	})
 
 	return router.Run(":8889")
