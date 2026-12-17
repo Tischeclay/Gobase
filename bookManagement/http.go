@@ -42,6 +42,7 @@ package main
 import (
 	"github.com/gin-gonic/gin"
 	"net/http"
+	"strings"
 )
 
 func runHTTP(library *Library) error {
@@ -67,5 +68,19 @@ func runHTTP(library *Library) error {
 		// 2. 怎么把结果作为 JSON 返回？成功时用哪个状态码？
 		c.JSON(http.StatusOK, books)
 	})
+
+	router.GET("/books", func(c *gin.Context) {
+		q := strings.TrimSpace(c.Query("q"))
+		books := library.List()
+
+		// 1. 如果 q 为空，直接返回全部图书，然后结束处理。
+		if q == nil {
+			c.JSON(http.StatusOK, books)
+		}
+		// 2. 遍历 books，把书名包含 q 的图书加入结果切片。
+
+		// 3. 用 c.JSON 返回 200 和结果切片。
+	})
+
 	return router.Run(":8889")
 }
