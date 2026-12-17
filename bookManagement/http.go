@@ -48,9 +48,9 @@ import (
 func runHTTP(library *Library) error {
 	router := gin.Default()
 
-	router.GET("/books", func(c *gin.Context) {
-		c.JSON(http.StatusOK, library.List())
-	})
+	//router.GET("/books", func(c *gin.Context) {
+	//	c.JSON(http.StatusOK, library.List())
+	//})
 
 	router.GET("/books/:id", func(c *gin.Context) {
 		id := c.Param("id")
