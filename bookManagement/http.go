@@ -89,5 +89,17 @@ func runHTTP(library *Library) error {
 		c.JSON(http.StatusOK, matches)
 	})
 
+	router.POST("/books", func(c *gin.Context) {
+		var book Book
+
+		// 1. 用 c.ShouldBindJSON(&book) 把请求正文填进 book。
+		//    如果解析失败，返回 400，并用 return 结束处理。
+
+		// 2. 调用 library.Add(book)。
+		//    编号为空、书名为空或编号重复时，Add 会返回错误。
+
+		// 3. 添加成功后，返回 201 Created 和新图书的 JSON。
+	})
+
 	return router.Run(":8889")
 }
