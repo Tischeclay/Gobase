@@ -107,5 +107,19 @@ func runHTTP(library *Library) error {
 		c.JSON(http.StatusCreated, created)
 	})
 
+	router.POST("/books/:id/return", func(c *gin.Context) {
+		// 1. 从 /books/B002/return 里取出编号 B002。
+		id := c.Param("id")
+
+		// 2. 归还图书。图书不存在或还没借出时，Return 会返回错误。
+		if err := library.Return(id); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+
+		// 3. 归还成功，返回 204，响应正文为空。
+		c.Status(http.StatusNoContent)
+	})
+
 	return router.Run(":8889")
 }
