@@ -107,6 +107,17 @@ func runHTTP(library *Library) error {
 		c.JSON(http.StatusCreated, created)
 	})
 
+	router.POST("/books/:id/borrow", func(c *gin.Context) {
+		id := c.Param("id")
+
+		if err := library.Borrow(id); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+
+		c.Status(http.StatusNoContent)
+	})
+
 	router.POST("/books/:id/return", func(c *gin.Context) {
 		// 1. 从 /books/B002/return 里取出编号 B002。
 		id := c.Param("id")
