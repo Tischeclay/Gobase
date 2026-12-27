@@ -132,5 +132,19 @@ func runHTTP(library *Library) error {
 		c.Status(http.StatusNoContent)
 	})
 
+	router.DELETE("/books/:id", func(c *gin.Context) {
+		// 1. 从 /books/B020 取出编号 B020。
+		id := c.Param("id")
+
+		// 2. 调用已有的删除方法。图书不存在或已借出时，返回 400。
+		if err := library.Delete(id); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+
+		// 3. 删除成功，返回 204，响应正文为空。
+		c.Status(http.StatusNoContent)
+	})
+
 	return router.Run(":8889")
 }
