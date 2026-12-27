@@ -43,11 +43,21 @@ import (
 	"github.com/gin-gonic/gin"
 	"net/http"
 	"strings"
+	"sync"
 )
 
 func runHTTP(library *Library) error {
 	router := gin.Default()
 
+	var libraryMu sync.Mutex
+
+	router.Use(func(c *gin.Context) {
+		libraryMu.Lock()
+		defer libraryMu.Unlock()
+
+		c.Next()
+	})
+	
 	//router.GET("/books", func(c *gin.Context) {
 	//	c.JSON(http.StatusOK, library.List())
 	//})
